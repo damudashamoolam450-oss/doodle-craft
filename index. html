@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DoodleCraft AI - Whiteboard Animation Studio</title>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body { margin: 0; background: #0f172a; color: #f8fafc; display: flex; flex-direction: column; align-items: center; padding: 15px; }
+    header { text-align: center; margin-bottom: 15px; }
+    header h1 { margin: 0; font-size: 1.6rem; color: #38bdf8; }
+    header p { margin: 4px 0 0; font-size: 0.85rem; color: #94a3b8; }
+    .card { background: #1e293b; padding: 15px; border-radius: 12px; width: 100%; max-width: 500px; box-shadow: 0 4px 15px rgba(0,0,0,0.3); margin-bottom: 15px; }
+    label { display: block; font-size: 0.85rem; margin-bottom: 5px; color: #cbd5e1; font-weight: 600; }
+    input, textarea { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #fff; font-size: 0.95rem; margin-bottom: 12px; }
+    .btn-group { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    button { padding: 12px; border: none; border-radius: 8px; font-weight: bold; font-size: 0.95rem; cursor: pointer; transition: 0.2s; }
+    .btn-primary { background: #0284c7; color: white; grid-column: span 2; }
+    .btn-primary:hover { background: #0369a1; }
+    .btn-speaker { background: #10b981; color: white; }
+    .btn-download { background: #f59e0b; color: #0f172a; }
+    .canvas-container { position: relative; width: 100%; max-width: 500px; background: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.5); }
+    canvas { width: 100%; height: auto; display: block; }
+    .pro-banner { background: linear-gradient(90deg, #6366f1, #ec4899); padding: 12px; border-radius: 10px; text-align: center; width: 100%; max-width: 500px; margin-top: 10px; font-size: 0.85rem; }
+    .pro-banner button { background: #fff; color: #1e1b4b; padding: 6px 14px; font-size: 0.8rem; margin-top: 6px; border-radius: 6px; }
+    #status { font-size: 0.8rem; color: #38bdf8; text-align: center; margin-top: 8px; min-height: 18px; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>✏️ DoodleCraft AI</h1>
+    <p>Free AI Whiteboard Animation & Voiceover Maker</p>
+  </header>
+
+  <div class="card">
+    <label>1. Drawing Topic (Chithram enthanu vendathu?):</label>
+    <input type="text" id="promptInput" placeholder="e.g. A cute cat sitting, rocket flying..." value="A happy dog running" />
+
+    <label>2. Voiceover Script (Speaker parayenda karyam):</label>
+    <textarea id="voiceText" rows="2" placeholder="Type your story here...">Welcome to DoodleCraft AI! Watch how this drawing comes to life.</textarea>
+
+    <div class="btn-group">
+      <button class="btn-primary" onclick="generateDoodle()">✨ Generate & Draw Animation</button>
+      <button class="btn-speaker" onclick="speakText()">🔊 Speaker (Voiceover)</button>
+      <button class="btn-download" onclick="recordAndDownload()">⬇️ Download Video</button>
+    </div>
+    <div id="status">Ready to create!</div>
+  </div>
+
+  <div class="canvas-container">
+    <canvas id="board" width="640" height="480"></canvas>
+  </div>
+
+  <div class="pro-banner">
+    <strong>🚀 Remove Watermark & Unlock 1080p HD!</strong><br/>
+    Upgrade to DoodleCraft Pro for unlimited commercial videos.<br/>
+    <button onclick="alert('Connect your Razorpay / Stripe payment link here to earn $!')">Upgrade to Pro ($5/mo)</button>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('board');
+    const ctx = canvas.getContext('2d');
+    const statusEl = document.getElementById('status');
+    let animId;
+
+    function clearBoard() {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      drawWatermark();
+    }
+
+    function drawWatermark() {
+      ctx.save();
+      ctx.font = 'bold 14px Arial';
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.55)';
+      ctx.fillText('Made with DoodleCraft AI', canvas.width - 185, canvas.height - 15);
+      ctx.restore();
+    }
+
+    function drawHand(x, y) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.fillStyle = '#0284c7';
+      ctx.rotate(-0.4);
+      ctx.fillRect(0, -6, 65, 12);
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(12, -5);
+      ctx.lineTo(12, 5);
+      ctx.fill();
+      ctx.fillStyle = '#fcd34d';
+      ctx.beginPath();
+      ctx.arc(45, 5, 22, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#b45309';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function generateDoodle() {
+      cancelAnimationFrame(animId);
+      const prompt = document.getElementById('promptInput').value.trim() || 'cute cat';
+      statusEl.innerText = '⏳ AI generating whiteboard sketch...';
+      
+      const img = new Image();
+      img.crossOrigin = 'Anonymous';
+      const query = encodeURIComponent(prompt + ', minimalist black and white line art coloring book page, clean white background, no shading');
+      img.src = `https://pollinations.ai{query}?width=640&height=480&nologo=true`;
+
+      img.onload = () => {
+        statusEl.innerText = '✍️ Drawing animation in progress...';
+        speakText();
+        animateReveal(img);
+      };
+
+      img.onerror = () => {
+        statusEl.innerText = '⚠️ Network busy. Try clicking Generate again!';
+      };
+    }
+
+    function animateReveal(img) {
+      let progress = 0;
+      const totalSteps = 120;
+
+      function step() {
+        progress++;
+        const ratio = progress / totalSteps;
+        const revealHeight = canvas.height * ratio;
+
+        clearBoard();
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, 0, canvas.width, revealHeight);
+        ctx.clip();
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        ctx.restore();
+
+        drawWatermark();
+
+        if (progress < totalSteps) {
+          const handX = (canvas.width * 0.2) + ((Math.sin(progress * 0.35) + 1) / 2) * (canvas.width * 0.6);
+          const handY = revealHeight;
+          drawHand(handX, handY);
+          animId = requestAnimationFrame(step);
+        } else {
+          statusEl.innerText = '✅ Done! Click Download Video to save.';
+        }
+      }
+      step();
+    }
+
+    function speakText() {
+      if (!('speechSynthesis' in window)) {
+        alert('Speaker option not supported in this browser.');
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const text = document.getElementById('voiceText').value;
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.rate = 0.95;
+      utterance.pitch = 1.05;
+      window.speechSynthesis.speak(utterance);
+    }
+
+    function recordAndDownload() {
+      statusEl.innerText = '🎥 Recording 4-second video... Please wait.';
+      const stream = canvas.captureStream(30);
+      const recorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
+      const chunks = [];
+
+      recorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+      recorder.onstop = () => {
+        const blob = new Blob(chunks, { type: 'video/webm' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'DoodleCraft-AI-Animation.webm';
+        a.click();
+        statusEl.innerText = '🎉 Video downloaded to your phone!';
+      };
+
+      generateDoodle();
+      recorder.start();
+      setTimeout(() => recorder.stop(), 4500);
+    }
+
+    clearBoard();
+  </script>
+</body>
+</html>
